@@ -721,9 +721,9 @@ if (DIST_DIR / "assets").is_dir():
         return handler
 
     for _name in ("about", "privacy", "terms", "guides", "guide-study", "guide-feynman", "guide-exam", "guide-honest-ai"):
-        app.add_api_route(f"/{_name}", _static_page(_name), methods=["GET"], include_in_schema=False)
-
-    @app.get("/{full_path:path}", include_in_schema=False)
+        app.add_api_route(f"/{_name}", _static_page(_name), methods=["GET", "HEAD"], include_in_schema=False)
+        
+    @app.api_route("/{full_path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     async def serve_frontend(full_path: str):
         if full_path.startswith("api/"):
             raise HTTPException(status_code=404, detail="Not found")

@@ -38,6 +38,7 @@ import {
   adReward,
 } from "./api/chatApi";
 import { requestRewardedAd, showRewardedAd } from "./adsense";
+import { isOfflineError, notifyOffline } from "./offlineToast";
 
 function errorMessage(err, t) {
   const detail = err?.detail;
@@ -59,6 +60,10 @@ function errorMessage(err, t) {
     return { content: t.emailUnverified || t.requestError, error: true };
   }
   return { content: t.requestError, error: true };
+    if (isOfflineError(err)) {
+    notifyOffline();
+    return { content: t.serverOffline, error: true };
+  }
 }
 
 function storageGet(key) {
