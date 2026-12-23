@@ -196,7 +196,7 @@ class ModelService:
         top_k: int,
         settings: dict | None = None,
         memories: list[str] | None = None,
-        model_key: str = "tentium",
+        model_key: str = "crypton",
         web_results: list[dict] | None = None,
         web_failed: bool = False,
     ) -> AsyncIterator[dict]:
@@ -204,10 +204,10 @@ class ModelService:
         deep = mode == "deepthink"
 
         payload = {
-            "model": MODELS.get(model_key, MODELS["tentium"])["ollama"],
+            "model": MODELS.get(model_key, MODELS["crypton"])["ollama"],
             "messages": self._build_messages(messages, mode, settings, memories, web_results, web_failed),
             "stream": True,
-            "think": deep and MODELS.get(model_key, MODELS["tentium"]).get("thinking", False),
+            "think": deep and MODELS.get(model_key, MODELS["crypton"]).get("thinking", False),
             "keep_alive": "15m",
             "options": {
                 "temperature": DEEPTHINK_TEMPERATURE if deep else temperature,

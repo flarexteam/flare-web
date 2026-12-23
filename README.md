@@ -52,7 +52,7 @@ Flare AI runs **Flare Tentium 2.5**, a model developed and operated by Flare Cor
 ## Architecture
 
 ```
-Client (React web app / Capacitor Android app)
+Client (React web app)
         |
         |  HTTPS (Cloudflare Tunnel)
         v
@@ -75,7 +75,6 @@ Browser only: Pyodide (Python execution in a Web Worker)
 | Model serving | Ollama, Flare Tentium 2.5 (Qwen 2.5 3B base) |
 | Frontend | React 18, Vite, react-markdown, highlight.js |
 | Code execution | Pyodide (client side) |
-| Mobile | Capacitor, Android, built with GitHub Actions |
 | Authentication | Firebase Auth |
 | OCR | Tesseract (Azerbaijani, Russian, English) |
 | Exposure | Cloudflare Tunnel |
@@ -96,7 +95,7 @@ Flare AI is built on the following open technologies:
 - [Qwen 2.5](https://github.com/QwenLM/Qwen2.5) by Alibaba Cloud, the base of Flare Tentium
 - [Ollama](https://ollama.com) for local model serving
 - [FastAPI](https://fastapi.tiangolo.com) and [Uvicorn](https://www.uvicorn.org) for the backend
-- [React](https://react.dev), [Vite](https://vitejs.dev) and [Capacitor](https://capacitorjs.com) for the web and Android apps
+- [React](https://react.dev), [Vite](https://vitejs.dev) for the web app
 - [Firebase Authentication](https://firebase.google.com) for sign-in
 - [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) for image text recognition
 - [Pyodide](https://pyodide.org) for in-browser Python execution

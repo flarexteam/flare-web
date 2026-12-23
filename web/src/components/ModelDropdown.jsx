@@ -34,7 +34,7 @@ export default function ModelDropdown({ model, setModel, models, t }) {
               }}
             >
               {m.name}
-              {m.available ? "" : ` (${t.modelSoon || "soon"})`}
+              {m.available ? "" : ` (${t.modelSoon || "Current"})`}
             </div>
           ))}
         </div>

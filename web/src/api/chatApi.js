@@ -290,7 +290,7 @@ export async function downloadFeedbackExport() {
 }
 export const apiRequest = request;
 
-export async function fetchSpeech(text, model = "tentium", signal) {
+export async function fetchSpeech(text, model = "crypton", signal) {
   const headers = await authHeaders();
   const response = await fetch(`${API_BASE_URL}/api/tts`, {
     method: "POST",

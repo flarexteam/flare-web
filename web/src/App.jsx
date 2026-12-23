@@ -12,7 +12,7 @@ import AdminDashboard from "./components/AdminDashboard";
 import { fetchIsAdmin } from "./api/chatApi";
 import AgeGate from "./components/AgeGate";
 import AuthModal from "./components/AuthModal";
-import { Capacitor } from "@capacitor/core";
+import AppPromo from "./components/AppPromo";
 import "./updates.css";
 import "./redesign2.css";
 import "./redesign3.css";
@@ -59,11 +59,11 @@ function errorMessage(err, t) {
   if (err?.status === 403 && detail?.code === "email_unverified") {
     return { content: t.emailUnverified || t.requestError, error: true };
   }
-  return { content: t.requestError, error: true };
-    if (isOfflineError(err)) {
+  if (isOfflineError(err)) {
     notifyOffline();
     return { content: t.serverOffline, error: true };
   }
+  return { content: t.requestError, error: true };
 }
 
 function storageGet(key) {
@@ -106,7 +106,7 @@ export default function App() {
   const [loadingChats, setLoadingChats] = useState({});
   const [settings, setSettings] = useState(null);
   const [settingsError, setSettingsError] = useState("");
-  const [model, setModel] = useState("tentium");
+  const [model, setModel] = useState("crypton");
   const [models, setModels] = useState([]);
   const [webSearch, setWebSearch] = useState(false);
   const [account, setAccount] = useState(null);
@@ -491,10 +491,6 @@ export default function App() {
   }
 
   async function handleLogIn() {
-    if (Capacitor.isNativePlatform()) {
-      setShowLogin(true);
-      return;
-    }
     try {
       await loginWithGoogle();
     } catch (err) {
@@ -627,6 +623,8 @@ export default function App() {
       {uid && account && (account.suspended || !account.age_confirmed) && (
         <AgeGate account={account} t={t} onConfirm={handleConfirmAge} onLogOut={handleLogOut} />
       )}
+
+      {!showTour && <AppPromo lang={lang} />}
 
       {showTour && (
         <Tutorial

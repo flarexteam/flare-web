@@ -19,13 +19,13 @@ OLLAMA_BASE_URL = os.environ.get(
 
 TENTIUM_MODEL = os.environ.get(
     "FLARE_TENTIUM_MODEL",
-    "flare-tentium",
+    "flare-crypton-4",
 )
 
 OLLAMA_MODEL = TENTIUM_MODEL
 
 MODELS = {
-    "tentium": {"name": "Flare Tentium 2.5", "ollama": TENTIUM_MODEL, "thinking": False},
+    "crypton-4": {"name": "Flare Crypton 4", "ollama": TENTIUM_MODEL, "thinking": False},
 }
 
 CORS_ORIGINS = [

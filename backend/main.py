@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 
 from backend.config import (
+    STORAGE_ROOT,
     AD_REWARD_DAILY_CAP,
     AD_REWARD_MESSAGES,
     AD_REWARD_MIN_SECONDS,
@@ -710,6 +711,15 @@ app.include_router(admin_api.build_router(require_admin, require_owner))
 app.include_router(tts_api.build_router(require_uid))
 app.include_router(turnstile_router)
 DIST_DIR = pathlib.Path(__file__).resolve().parent.parent / "web" / "dist"
+
+
+@app.api_route("/download/fcom.apk", methods=["GET", "HEAD"], include_in_schema=False)
+async def download_fcom():
+    apk = STORAGE_ROOT / "FCom.apk"
+    if not apk.is_file():
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(apk, media_type="application/vnd.android.package-archive", filename="FCom.apk")
+
 
 if (DIST_DIR / "assets").is_dir():
     app.mount("/assets", StaticFiles(directory=DIST_DIR / "assets"), name="assets")

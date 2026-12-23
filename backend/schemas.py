@@ -28,7 +28,7 @@ class ChatRequest(BaseModel):
     chat_id: str = Field(default="default", pattern=ID_PATTERN)
     messages: list[ChatMessage] = Field(min_length=1, max_length=200)
     mode: Literal["fast", "deepthink", "feynman"] = "fast"
-    model: Literal["tentium"] = "tentium"
+    model: Literal["crypton"] = "crypton"
     max_new_tokens: int = Field(default=DEFAULT_MAX_NEW_TOKENS, ge=1, le=4096)
     temperature: float = Field(default=DEFAULT_TEMPERATURE, ge=0.0, le=2.0)
     top_p: float = Field(default=DEFAULT_TOP_P, ge=0.0, le=1.0)

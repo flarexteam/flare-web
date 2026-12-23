@@ -1,11 +1,9 @@
-import { Capacitor } from "@capacitor/core";
-
 export const ADS_CLIENT = import.meta.env.VITE_ADSENSE_CLIENT || "";
 export const DISPLAY_SLOT = import.meta.env.VITE_ADSENSE_DISPLAY_SLOT || "";
 const REWARDED_SLOT = import.meta.env.VITE_ADSENSE_REWARDED_SLOT || "";
 
 export function adsEnabled() {
-  return !!ADS_CLIENT && !Capacitor.isNativePlatform();
+  return !!ADS_CLIENT;
 }
 
 export function rewardedEnabled() {
