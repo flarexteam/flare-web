@@ -10,7 +10,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 VOICES = {"en": "en-US-AriaNeural", "az": "az-AZ-BanuNeural"}
-MODEL_LANG = {"tentium": "en"}
+MODEL_LANG = {"crypton": "en"}
 MAX_CHARS = 1500
 RATE_LIMIT = 12
 RATE_WINDOW = 60.0
@@ -20,7 +20,7 @@ _hits: dict[str, deque] = defaultdict(deque)
 
 class SpeechRequest(BaseModel):
     text: str = Field(min_length=1, max_length=8000)
-    model: str = Field(default="tentium", max_length=32)
+    model: str = Field(default="crypton", max_length=32)
 
 
 def clean_text(text: str) -> str:

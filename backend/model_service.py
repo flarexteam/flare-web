@@ -97,6 +97,8 @@ def expand_attachments(message: dict) -> str:
     blocks = []
     for item in message.get("attachments") or []:
         name = re.sub(r'[<>"\n]', "", str(item.get("name", "file")))
+        if item.get("image"):
+            continue
         text = str(item.get("text", ""))[:MAX_FILE_CHARS].replace("</file>", "")
         if name.lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".bmp")):
             text = "[OCR text read from an image. You cannot see the image itself.]\n" + text
@@ -173,6 +175,13 @@ class ModelService:
             for m in messages
             if m.get("role") in {"user", "assistant"} and str(m.get("content", "")).strip()
         ][-MAX_CONTEXT_MESSAGES:]
+
+        sources = [m for m in messages if m.get("role") == "user" and str(m.get("content", "")).strip()]
+        for item, source in zip([c for c in reversed(cleaned) if c["role"] == "user"], reversed(sources)):
+            images = [a["image"] for a in source.get("attachments") or [] if a.get("image")]
+            if images:
+                item["images"] = images
+                break
 
         history: list[dict] = []
         used = 0

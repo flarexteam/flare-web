@@ -15,7 +15,8 @@ ID_PATTERN = r"^[A-Za-z0-9_-]{1,120}$"
 
 class Attachment(BaseModel):
     name: str = Field(min_length=1, max_length=120)
-    text: str = Field(max_length=12000)
+    text: str = Field(default="", max_length=12000)
+    image: str | None = Field(default=None, max_length=2_000_000, pattern=r"^[A-Za-z0-9+/=]+$")
 
 
 class ChatMessage(BaseModel):

@@ -1,0 +1,293 @@
+diff --git a/backend/main.py b/backend/main.py
+index a77b708..b650a33 100644
+--- a/backend/main.py
++++ b/backend/main.py
+@@ -6,6 +6,7 @@ import hmac
+ import pathlib
+ import time
+ import json
++from urllib.parse import urlparse
+ import logging
+ from urllib.parse import unquote
+ from contextlib import asynccontextmanager
+@@ -248,18 +249,10 @@ async def chat_stream(
+     user_text = messages[-1]["content"]
+     user_texts = [m["content"] for m in messages if m["role"] == "user"]
+     await enforce_access(decoded, http, x_anon_id, user_text)
+-    attachments = messages[-1].get("attachments") or []
+-
+-    web_results = None
+-    web_failed = False
+-    sources_text = ""
+-    if request.search:
+-        found = await search.web_search(user_text)
+-        if found:
+-            web_results = found
+-            sources_text = "\n\n**Sources**\n" + "\n".join(f"- [{r['title'][:80]}]({r['href']})" for r in found)
+-        else:
+-            web_failed = True
++    attachments = [
++        {"name": a["name"], "text": a.get("text", "")} for a in messages[-1].get("attachments") or []
++    ]
++    wants_search = request.search or search.needs_search(user_text)
+ 
+     settings = None
+     memories = None
+@@ -274,10 +267,25 @@ async def chat_stream(
+         meta = {"thinkingMs": None, "memoryUpdated": False}
+         persisted = False
+ 
++        web_results = None
++        web_failed = False
++        sources_text = ""
++
+         def record() -> dict:
+             return {"content": "".join(parts), **meta}
+ 
+         try:
++            if wants_search:
++                yield sse({"type": "searching"})
++                found = await search.web_search(user_text)
++                if found:
++                    web_results = found
++                    sources_text = "\n\n**Sources**\n" + "\n".join(f"- [{r['title'][:80]}]({r['href']})" for r in found)
++                    domains = list(dict.fromkeys(urlparse(r["href"]).hostname for r in found))
++                    yield sse({"type": "sources", "domains": [d for d in domains if d][:4]})
++                else:
++                    web_failed = True
++
+             async for event in service.stream_chat(
+                 messages=messages,
+                 mode=request.mode,
+diff --git a/backend/model_service.py b/backend/model_service.py
+index 8f2ef32..d3b2867 100644
+--- a/backend/model_service.py
++++ b/backend/model_service.py
+@@ -97,6 +97,8 @@ def expand_attachments(message: dict) -> str:
+     blocks = []
+     for item in message.get("attachments") or []:
+         name = re.sub(r'[<>"\n]', "", str(item.get("name", "file")))
++        if item.get("image"):
++            continue
+         text = str(item.get("text", ""))[:MAX_FILE_CHARS].replace("</file>", "")
+         if name.lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".bmp")):
+             text = "[OCR text read from an image. You cannot see the image itself.]\n" + text
+@@ -174,6 +176,13 @@ class ModelService:
+             if m.get("role") in {"user", "assistant"} and str(m.get("content", "")).strip()
+         ][-MAX_CONTEXT_MESSAGES:]
+ 
++        sources = [m for m in messages if m.get("role") == "user" and str(m.get("content", "")).strip()]
++        for item, source in zip([c for c in reversed(cleaned) if c["role"] == "user"], reversed(sources)):
++            images = [a["image"] for a in source.get("attachments") or [] if a.get("image")]
++            if images:
++                item["images"] = images
++                break
++
+         history: list[dict] = []
+         used = 0
+         for item in reversed(cleaned):
+diff --git a/backend/schemas.py b/backend/schemas.py
+index a8675cf..44a95d5 100644
+--- a/backend/schemas.py
++++ b/backend/schemas.py
+@@ -15,7 +15,8 @@ ID_PATTERN = r"^[A-Za-z0-9_-]{1,120}$"
+ 
+ class Attachment(BaseModel):
+     name: str = Field(min_length=1, max_length=120)
+-    text: str = Field(max_length=12000)
++    text: str = Field(default="", max_length=12000)
++    image: str | None = Field(default=None, max_length=2_000_000, pattern=r"^[A-Za-z0-9+/=]+$")
+ 
+ 
+ class ChatMessage(BaseModel):
+diff --git a/backend/search_service.py b/backend/search_service.py
+index 39c1da4..33b47c2 100644
+--- a/backend/search_service.py
++++ b/backend/search_service.py
+@@ -2,6 +2,7 @@ from __future__ import annotations
+ 
+ import asyncio
+ import logging
++import re
+ 
+ logger = logging.getLogger("flare.search")
+ 
+@@ -33,3 +34,15 @@ async def web_search(query: str) -> list[dict]:
+     except Exception:
+         logger.exception("Web search failed")
+         return []
++
++
++LIVE_PATTERN = re.compile(
++    r"\b(axtar|internetd|bugün|dünən|hazırda|indiki|son xəbər|xəbərlər|hava|məzənnə|qiymət|neçəyədir"
++    r"|search|today|yesterday|latest|current|news|weather|price|exchange rate"
++    r"|güncel|haber|bugünkü|fiyat|сегодня|новости|погода|курс|цена|202[6-9])",
++    re.IGNORECASE,
++)
++
++
++def needs_search(text: str) -> bool:
++    return len(text) <= 400 and bool(LIVE_PATTERN.search(text))
+diff --git a/web/src/App.jsx b/web/src/App.jsx
+index 2408ca4..a596145 100644
+--- a/web/src/App.jsx
++++ b/web/src/App.jsx
+@@ -333,6 +333,7 @@ export default function App() {
+       await streamChatMessage(requestMessages, mode, chatId, model, {
+         signal: controller.signal,
+         search: webSearch,
++        onSearch: (domains) => patchMessage(chatId, assistantIndex, { sources: domains }),
+         onToken: (token) => {
+           setChats((prev) =>
+             prev.map((chat) => {
+diff --git a/web/src/api/chatApi.js b/web/src/api/chatApi.js
+index 01bb5fc..0bffe01 100644
+--- a/web/src/api/chatApi.js
++++ b/web/src/api/chatApi.js
+@@ -41,7 +41,7 @@ async function request(path, options = {}) {
+   return response.json();
+ }
+ 
+-export async function streamChatMessage(messages, mode, chatId, model, { onToken, onDone, onTrim, onMemory, onStorageFull, search, signal }) {
++export async function streamChatMessage(messages, mode, chatId, model, { onToken, onDone, onTrim, onMemory, onStorageFull, onSearch, search, signal }) {
+   const headers = await authHeaders();
+ 
+   const response = await fetch(`${API_BASE_URL}/api/chat/stream`, {
+@@ -92,6 +92,8 @@ export async function streamChatMessage(messages, mode, chatId, model, { onToken
+ 
+       if (data.type === "token") onToken?.(data.content || "");
+       if (data.type === "error") throw new Error(data.message || "Streaming error");
++      if (data.type === "searching") onSearch?.([]);
++      if (data.type === "sources") onSearch?.(data.domains);
+       if (data.type === "trim") onTrim?.(data.remove);
+       if (data.type === "done") onDone?.(data);
+       if (data.type === "memory_updated") onMemory?.(data);
+diff --git a/web/src/components/ChatWindow.jsx b/web/src/components/ChatWindow.jsx
+index 93e4c51..b9d1e02 100644
+--- a/web/src/components/ChatWindow.jsx
++++ b/web/src/components/ChatWindow.jsx
+@@ -65,7 +65,7 @@ export default function ChatWindow({
+       ))}
+       {isWaiting && (
+         <div className="message-row assistant">
+-          <LoadingIndicator lang={lang} startedAt={last.startedAt || Date.now()} />
++          <LoadingIndicator lang={lang} startedAt={last.startedAt || Date.now()} sources={last.sources} />
+         </div>
+       )}
+       <div ref={bottomRef} />
+diff --git a/web/src/components/LoadingIndicator.css b/web/src/components/LoadingIndicator.css
+new file mode 100644
+index 0000000..41fcebb
+--- /dev/null
++++ b/web/src/components/LoadingIndicator.css
+@@ -0,0 +1,18 @@
++.flare-wait{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
++.search-pill{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:14px;background:#1f2025;color:#eee;border-top:1px solid #4d7cff;border-left:1px solid #4d7cff;box-shadow:-3px -3px 14px rgba(77,124,255,.35);animation:pill-glow 1.6s ease-in-out infinite alternate}
++.search-icons{display:flex}
++.search-icons img{width:16px;height:16px;border-radius:50%;margin-left:-4px;border:1px solid #1f2025;background:#fff}
++.morph{position:relative;width:36px;height:36px;animation:morph-spin 4.8s linear infinite}
++.morph i{position:absolute;left:14px;top:14px;width:8px;height:8px;background:#ff7a00;box-shadow:0 0 8px #ff7a00,0 0 16px #ff7a00;animation:morph-shape 2.4s ease-in-out infinite}
++.morph i:nth-child(1){--a:0deg}
++.morph i:nth-child(2){--a:120deg;animation-delay:.2s}
++.morph i:nth-child(3){--a:240deg;animation-delay:.4s}
++@keyframes morph-spin{to{transform:rotate(360deg)}}
++@keyframes morph-shape{
++0%,100%{transform:rotate(var(--a)) translateY(-12px) scale(1);border-radius:50%;opacity:1}
++25%{opacity:.25}
++50%{transform:rotate(var(--a)) translateY(-8px) rotate(45deg) scale(1.3);border-radius:2px;opacity:1}
++75%{transform:rotate(var(--a)) translateY(-12px) rotate(135deg) scale(1.1);border-radius:50% 0;opacity:.8}
++}
++@keyframes pill-glow{to{box-shadow:-4px -4px 24px rgba(77,124,255,.7)}}
++@media (prefers-reduced-motion:reduce){.morph,.morph i,.search-pill{animation:none}.morph i{transform:rotate(var(--a)) translateY(-12px)}}
+diff --git a/web/src/components/LoadingIndicator.jsx b/web/src/components/LoadingIndicator.jsx
+index f027cef..292a1f0 100644
+--- a/web/src/components/LoadingIndicator.jsx
++++ b/web/src/components/LoadingIndicator.jsx
+@@ -1,7 +1,8 @@
+ import { useEffect, useState } from "react";
+ import { getRandomPhrase } from "../data/loadingPhrases";
++import "./LoadingIndicator.css";
+ 
+-export default function LoadingIndicator({ lang, startedAt }) {
++export default function LoadingIndicator({ lang, startedAt, sources }) {
+   const [phrase, setPhrase] = useState(() => getRandomPhrase(lang));
+   const [elapsed, setElapsed] = useState(() => Date.now() - startedAt);
+ 
+@@ -16,8 +17,25 @@ export default function LoadingIndicator({ lang, startedAt }) {
+   }, [startedAt]);
+ 
+   return (
+-    <div className="message-bubble assistant loading">
+-      {phrase}... <span className="timer">{(elapsed / 1000).toFixed(1)}s</span>
++    <div className="message-bubble assistant loading flare-wait">
++      {sources && (
++        <div className="search-pill">
++          <span>Searching</span>
++          <span className="search-icons">
++            {sources.map((domain) => (
++              <img key={domain} src={`https://icons.duckduckgo.com/ip3/${domain}.ico`} alt={domain} title={domain} />
++            ))}
++          </span>
++        </div>
++      )}
++      <div>
++        {phrase}... <span className="timer">{(elapsed / 1000).toFixed(1)}s</span>
++      </div>
++      <div className="morph" aria-hidden="true">
++        <i />
++        <i />
++        <i />
++      </div>
+     </div>
+   );
+ }
+diff --git a/web/src/components/MessageInput.jsx b/web/src/components/MessageInput.jsx
+index 6263785..e11db69 100644
+--- a/web/src/components/MessageInput.jsx
++++ b/web/src/components/MessageInput.jsx
+@@ -23,6 +23,19 @@ function Svg({ children }) {
+   );
+ }
+ 
++async function readImage(file) {
++  const bitmap = await createImageBitmap(file);
++  const scale = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
++  const canvas = document.createElement("canvas");
++  canvas.width = Math.round(bitmap.width * scale);
++  canvas.height = Math.round(bitmap.height * scale);
++  const context = canvas.getContext("2d");
++  context.fillStyle = "#fff";
++  context.fillRect(0, 0, canvas.width, canvas.height);
++  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
++  return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
++}
++
+ export default function MessageInput({
+   onSend,
+   onStop,
+@@ -92,11 +105,12 @@ export default function MessageInput({
+   function addFile(file) {
+     const id = `${Date.now()}-${Math.random()}`;
+     setFiles((prev) => [...prev, { id, name: file.name, status: "loading" }]);
+-    extractFile(file)
++    const task = /\.(png|jpe?g|webp|bmp)$/i.test(file.name)
++      ? readImage(file).then((image) => ({ text: "", image }))
++      : extractFile(file);
++    task
+       .then((result) =>
+-        setFiles((prev) =>
+-          prev.map((f) => (f.id === id ? { ...f, status: "ready", text: result.text, truncated: result.truncated } : f))
+-        )
++        setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...result, status: "ready" } : f)))
+       )
+       .catch((err) => {
+         const key = ERROR_KEYS[err?.detail?.code];
+@@ -140,7 +154,7 @@ export default function MessageInput({
+     if (!canSend) return;
+     speech.stop();
+     const content = text.trim() || t.summarizeFile;
+-    onSend(content, false, ready.map(({ name, text: fileText }) => ({ name, text: fileText })));
++    onSend(content, false, ready.map(({ name, text: fileText, image }) => ({ name, text: fileText, ...(image ? { image } : {}) })));
+     setText("");
+     setFiles([]);
+   }

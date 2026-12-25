@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 
 logger = logging.getLogger("flare.search")
 
@@ -33,3 +34,15 @@ async def web_search(query: str) -> list[dict]:
     except Exception:
         logger.exception("Web search failed")
         return []
+
+
+LIVE_PATTERN = re.compile(
+    r"\b(axtar|internetd|bugün|dünən|hazırda|indiki|son xəbər|xəbərlər|hava|məzənnə|qiymət|neçəyədir"
+    r"|search|today|yesterday|latest|current|news|weather|price|exchange rate"
+    r"|güncel|haber|bugünkü|fiyat|сегодня|новости|погода|курс|цена|202[6-9])",
+    re.IGNORECASE,
+)
+
+
+def needs_search(text: str) -> bool:
+    return len(text) <= 400 and bool(LIVE_PATTERN.search(text))

@@ -1,8 +1,16 @@
 # Flare AI
 
-Flare AI is an AI chat platform built for schools. It is available as a web application and an Android app, and is powered by Flare's own model line.
+Flare AI is an AI chat platform built for schools. It is a web application powered by Flare's own model line.
 
 Flare AI is a hosted service operated exclusively by the Flare team. As with ChatGPT or Claude, hosting, model serving and data storage all take place on Flare Corporation's own private servers. The software is not offered for self-hosting by third parties.
+
+## Announcement: Flare Crypton 4
+
+Flare AI officially introduces **Flare Crypton 4**, built on qwen3.5:4b. It is live on the site and replaces Flare Tentium.
+
+- **Vision (Beta):** understands photos and screenshots: description, visual questions and reading UI content.
+- **Reasoning:** works through logic, math and multi-step tasks.
+- **Local:** runs on Flare hardware through Ollama.
 
 ## Overview
 
@@ -18,13 +26,13 @@ Flare AI is a hosted service operated exclusively by the Flare team. As with Cha
 - Run Python: Python code blocks in answers can be executed directly in the browser, inside an isolated Web Worker with a timeout, so no server load is created
 - Persistent chats, regeneration, like/dislike feedback with a reason
 - Per-user long-term memories
-- File attachments with text extraction; image attachments are processed with OCR (Azerbaijani, Russian, English)
-- Web search integration
-- Voice input, camera capture on mobile and text-to-speech playback of answers
+- File attachments with text extraction; images are read directly by the model's vision (Beta)
+- Web search that starts automatically when a question needs current information, with the visited sites shown while searching
+- Voice input, camera capture and text-to-speech playback of answers
 - Interface languages: Azerbaijani, English, Turkish
 
 **Accounts and safety**
-- Google sign-in on the web, email and password sign-in in the Android app
+- Google sign-in
 - Age confirmation and automated age-suspicion review
 - Account freezing, permanent banning and per-user data deletion
 - Appeals workflow
@@ -39,15 +47,11 @@ Flare AI is a hosted service operated exclusively by the Flare team. As with Cha
 
 ## The model
 
-Flare AI runs **Flare Tentium 2.5**, a model developed and operated by Flare Corporation.
+Flare AI runs **Flare Crypton 4**, developed and operated by Flare Corporation.
 
-- **Base:** Qwen 2.5 with 3 billion parameters, served locally through Ollama on Flare hardware. No user message is sent to any third-party AI provider.
-- **Customization:** Flare Tentium has its own identity, behavior rules and tuned sampling profile. It answers directly without unnecessary follow-up questions, never presents guesses as facts, treats attached file text strictly as data rather than instructions, and writes complete working code.
-- **Context window:** 8,192 tokens.
-- **Modes:** Fast Answers for short, quick replies; DeepThink with a larger reasoning budget (up to 6,144 tokens) and its own sampling profile for harder problems; Feynman for learning by teaching.
-- **Languages:** answers in English by default and in other languages on request.
-- **Learning from usage:** like and dislike feedback with reasons is collected in the admin dashboard and used to find weaknesses and guide model improvements.
-- **Next generation:** the Flare Crypton model family is in development.
+- **Base:** qwen3.5:4b, served locally through Ollama. No user message is sent to a third-party AI provider.
+- **Behavior:** its own identity and rules; it does not present guesses as facts and treats attached content as data rather than instructions.
+- **Modes:** Fast Answers, DeepThink (larger answer budget) and Feynman.
 
 ## Architecture
 
@@ -56,11 +60,11 @@ Client (React web app)
         |
         |  HTTPS (Cloudflare Tunnel)
         v
-FastAPI backend  ---->  Ollama (Flare Tentium)
+FastAPI backend  ---->  Ollama (Flare Crypton 4)
         |
         +----> Firebase Auth (token verification)
         +----> Local storage (chats, files, memories, SQLite)
-        +----> Tesseract OCR
+        +----> Tesseract OCR (documents)
         +----> Web search
         +----> Speech synthesis
 
@@ -72,7 +76,7 @@ Browser only: Pyodide (Python execution in a Web Worker)
 | Layer | Stack |
 | --- | --- |
 | Backend | Python, FastAPI, Uvicorn, SQLite |
-| Model serving | Ollama, Flare Tentium 2.5 (Qwen 2.5 3B base) |
+| Model serving | Ollama, Flare Crypton 4 (qwen3.5:4b base) |
 | Frontend | React 18, Vite, react-markdown, highlight.js |
 | Code execution | Pyodide (client side) |
 | Authentication | Firebase Auth |
@@ -92,12 +96,12 @@ Flare AI was created by **Azizli Aziz** and **Claude** (Anthropic) working toget
 
 Flare AI is built on the following open technologies:
 
-- [Qwen 2.5](https://github.com/QwenLM/Qwen2.5) by Alibaba Cloud, the base of Flare Tentium
+- [Qwen](https://github.com/QwenLM) by Alibaba Cloud, the base of Flare Crypton 4
 - [Ollama](https://ollama.com) for local model serving
 - [FastAPI](https://fastapi.tiangolo.com) and [Uvicorn](https://www.uvicorn.org) for the backend
 - [React](https://react.dev), [Vite](https://vitejs.dev) for the web app
 - [Firebase Authentication](https://firebase.google.com) for sign-in
-- [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) for image text recognition
+- [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) for text recognition in documents
 - [Pyodide](https://pyodide.org) for in-browser Python execution
 - [edge-tts](https://github.com/rany2/edge-tts) for speech synthesis
 - [DDGS](https://github.com/deedy5/ddgs) for web search

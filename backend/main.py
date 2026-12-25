@@ -6,6 +6,7 @@ import hmac
 import pathlib
 import time
 import json
+from urllib.parse import urlparse
 import logging
 from urllib.parse import unquote
 from contextlib import asynccontextmanager
@@ -248,18 +249,10 @@ async def chat_stream(
     user_text = messages[-1]["content"]
     user_texts = [m["content"] for m in messages if m["role"] == "user"]
     await enforce_access(decoded, http, x_anon_id, user_text)
-    attachments = messages[-1].get("attachments") or []
-
-    web_results = None
-    web_failed = False
-    sources_text = ""
-    if request.search:
-        found = await search.web_search(user_text)
-        if found:
-            web_results = found
-            sources_text = "\n\n**Sources**\n" + "\n".join(f"- [{r['title'][:80]}]({r['href']})" for r in found)
-        else:
-            web_failed = True
+    attachments = [
+        {"name": a["name"], "text": a.get("text", "")} for a in messages[-1].get("attachments") or []
+    ]
+    wants_search = request.search or search.needs_search(user_text)
 
     settings = None
     memories = None
@@ -274,10 +267,25 @@ async def chat_stream(
         meta = {"thinkingMs": None, "memoryUpdated": False}
         persisted = False
 
+        web_results = None
+        web_failed = False
+        sources_text = ""
+
         def record() -> dict:
             return {"content": "".join(parts), **meta}
 
         try:
+            if wants_search:
+                yield sse({"type": "searching"})
+                found = await search.web_search(user_text)
+                if found:
+                    web_results = found
+                    sources_text = "\n\n**Sources**\n" + "\n".join(f"- [{r['title'][:80]}]({r['href']})" for r in found)
+                    domains = list(dict.fromkeys(urlparse(r["href"]).hostname for r in found))
+                    yield sse({"type": "sources", "domains": [d for d in domains if d][:4]})
+                else:
+                    web_failed = True
+
             async for event in service.stream_chat(
                 messages=messages,
                 mode=request.mode,

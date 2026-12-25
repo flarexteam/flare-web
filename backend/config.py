@@ -25,7 +25,7 @@ TENTIUM_MODEL = os.environ.get(
 OLLAMA_MODEL = TENTIUM_MODEL
 
 MODELS = {
-    "crypton-4": {"name": "Flare Crypton 4", "ollama": TENTIUM_MODEL, "thinking": False},
+    "crypton": {"name": "Flare Crypton 4", "ollama": TENTIUM_MODEL, "thinking": False},
 }
 
 CORS_ORIGINS = [
