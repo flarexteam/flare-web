@@ -1,0 +1,13 @@
+.flare-wait{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.search-pill{display:flex;align-items:center;gap:10px;padding:8px 7px;border-radius:7px;background:#1f2025;color:#eee;border-top:1px solid #4d7cff;border-left:1px solid #4d7cff;box-shadow:-3px -3px 14px rgba(77,124,255,.35);animation:pill-glow 1.6s ease-in-out infinite alternate}
+.search-icons{display:flex}
+.search-icons img{width:16px;height:16px;border-radius:50%;margin-left:-4px;border:1px solid #1f2025;background:#fff}
+.morph{display:flex;gap:10px;align-items:center;justify-content:center;width:62px;height:62px;animation:morph-spin 3.6s linear infinite}
+.morph i{width:14px;height:14px;border-radius:50%;animation:morph-beat 1.2s ease-in-out infinite,morph-color 6s linear infinite}
+.morph i:nth-child(2){animation-delay:.2s,-2s}
+.morph i:nth-child(3){animation-delay:.4s,-4s}
+@keyframes morph-spin{to{transform:rotate(360deg)}}
+@keyframes morph-beat{0%,100%{transform:scale(.75)}50%{transform:scale(1.2)}}
+@keyframes morph-color{0%,100%{background:#ff3b30}20%{background:#ff7a00}40%{background:#fff}60%{background:#ffd60a}80%{background:#2f80ff}}
+@keyframes pill-glow{to{box-shadow:-4px -4px 24px rgba(77,124,255,.7)}}
+@media (prefers-reduced-motion:reduce){.morph,.search-pill{animation:none}.morph i{animation:morph-color 6s linear infinite}}

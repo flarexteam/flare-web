@@ -23,6 +23,19 @@ function Svg({ children }) {
   );
 }
 
+async function readImage(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#fff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
+}
+
 export default function MessageInput({
   onSend,
   onStop,
@@ -92,11 +105,12 @@ export default function MessageInput({
   function addFile(file) {
     const id = `${Date.now()}-${Math.random()}`;
     setFiles((prev) => [...prev, { id, name: file.name, status: "loading" }]);
-    extractFile(file)
+    const task = /\.(png|jpe?g|webp|bmp)$/i.test(file.name)
+      ? readImage(file).then((image) => ({ text: "", image }))
+      : extractFile(file);
+    task
       .then((result) =>
-        setFiles((prev) =>
-          prev.map((f) => (f.id === id ? { ...f, status: "ready", text: result.text, truncated: result.truncated } : f))
-        )
+        setFiles((prev) => prev.map((f) => (f.id === id ? { ...f, ...result, status: "ready" } : f)))
       )
       .catch((err) => {
         const key = ERROR_KEYS[err?.detail?.code];
@@ -140,7 +154,7 @@ export default function MessageInput({
     if (!canSend) return;
     speech.stop();
     const content = text.trim() || t.summarizeFile;
-    onSend(content, false, ready.map(({ name, text: fileText }) => ({ name, text: fileText })));
+    onSend(content, false, ready.map(({ name, text: fileText, image }) => ({ name, text: fileText, ...(image ? { image } : {}) })));
     setText("");
     setFiles([]);
   }

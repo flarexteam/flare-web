@@ -333,6 +333,7 @@ export default function App() {
       await streamChatMessage(requestMessages, mode, chatId, model, {
         signal: controller.signal,
         search: webSearch,
+        onSearch: (domains) => patchMessage(chatId, assistantIndex, { sources: domains }),
         onToken: (token) => {
           setChats((prev) =>
             prev.map((chat) => {

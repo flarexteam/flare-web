@@ -65,7 +65,7 @@ export default function ChatWindow({
       ))}
       {isWaiting && (
         <div className="message-row assistant">
-          <LoadingIndicator lang={lang} startedAt={last.startedAt || Date.now()} />
+          <LoadingIndicator lang={lang} startedAt={last.startedAt || Date.now()} sources={last.sources} />
         </div>
       )}
       <div ref={bottomRef} />

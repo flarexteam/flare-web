@@ -41,7 +41,7 @@ async function request(path, options = {}) {
   return response.json();
 }
 
-export async function streamChatMessage(messages, mode, chatId, model, { onToken, onDone, onTrim, onMemory, onStorageFull, search, signal }) {
+export async function streamChatMessage(messages, mode, chatId, model, { onToken, onDone, onTrim, onMemory, onStorageFull, onSearch, search, signal }) {
   const headers = await authHeaders();
 
   const response = await fetch(`${API_BASE_URL}/api/chat/stream`, {
@@ -92,6 +92,8 @@ export async function streamChatMessage(messages, mode, chatId, model, { onToken
 
       if (data.type === "token") onToken?.(data.content || "");
       if (data.type === "error") throw new Error(data.message || "Streaming error");
+      if (data.type === "searching") onSearch?.([]);
+      if (data.type === "sources") onSearch?.(data.domains);
       if (data.type === "trim") onTrim?.(data.remove);
       if (data.type === "done") onDone?.(data);
       if (data.type === "memory_updated") onMemory?.(data);
