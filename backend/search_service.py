@@ -7,7 +7,7 @@ import re
 logger = logging.getLogger("flare.search")
 
 MAX_RESULTS = 3
-SEARCH_TIMEOUT_SECONDS = 10.0
+SEARCH_TIMEOUT_SECONDS = 150.0
 MAX_BODY_CHARS = 200
 
 

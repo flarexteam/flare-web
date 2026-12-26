@@ -26,6 +26,8 @@ from backend.config import (
     OLLAMA_MODEL,
 )
 from backend.file_service import MAX_FILE_CHARS
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from backend.prompts import (
     AGE_ASSESS_PROMPT,
     MEMORY_EXTRACT_PROMPT,
@@ -193,6 +195,9 @@ class ModelService:
         history.reverse()
 
         system = build_system_prompt(mode, settings, memories, web_results, web_failed)
+        now = datetime.now(timezone.utc)
+        zones = {"Baku": "Asia/Baku", "Istanbul": "Europe/Istanbul", "London": "Europe/London", "New York": "America/New_York", "Tokyo": "Asia/Tokyo"}
+        system += "\nCurrent time: " + ", ".join(f"{city} {now.astimezone(ZoneInfo(zone)):%Y-%m-%d %H:%M}" for city, zone in zones.items())
         return [{"role": "system", "content": system}, *history]
 
     async def stream_chat(
